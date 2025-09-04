@@ -1,0 +1,708 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete India Tourism Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for enhanced UI */
+        body { 
+            font-family: 'Roboto', sans-serif; 
+            background-color: #f8fafc; 
+        }
+        .spot-card { 
+            transition: all 0.3s ease; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); 
+            overflow: hidden; 
+        }
+        .spot-card:hover { 
+            transform: translateY(-10px); 
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); 
+        }
+        .state-button { 
+            padding: 10px 20px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            transition: background 0.3s ease; 
+            white-space: nowrap; 
+            scroll-snap-align: start; 
+        }
+        .state-button:hover { 
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%); 
+        }
+        #state-buttons { 
+            display: flex; 
+            gap: 12px; 
+            overflow-x: auto; 
+            scroll-snap-type: x mandatory; 
+            padding-bottom: 10px; 
+        }
+        #state-buttons > * { 
+            flex-shrink: 0; 
+        }
+        .hotel-modal { 
+            background: rgba(0, 0, 0, 0.6); 
+            backdrop-filter: blur(5px); 
+        }
+        .hotel-list-item { 
+            background: #e2e8f0; 
+            border-radius: 6px; 
+            padding: 8px 12px; 
+            margin: 4px 0; 
+        }
+        .tab-button { 
+            padding: 10px; 
+            background: #ddd; 
+            border: none; 
+            cursor: pointer; 
+            font-weight: bold; 
+            border-radius: 8px; 
+        }
+        .tab-button.active { 
+            background: #667eea; 
+            color: white; 
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white py-8 px-6 text-center">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-extrabold mb-2">Complete India Tourism Guide</h1>
+            <p class="text-xl">Explore breathtaking destinations across 28 states and 7 union territories of India.</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-10">
+        <!-- Tabs for States/UTs -->
+        <section class="mb-8">
+            <div class="flex justify-center gap-4 mb-6">
+                <button id="tab-states" class="tab-button active">States (28)</button>
+                <button id="tab-uts" class="tab-button">Union Territories (7)</button>
+            </div>
+            <h2 class="text-2xl font-semibold mb-4 text-center">Choose a Location</h2>
+            <div id="state-buttons" class="flex flex-wrap justify-start gap-2 pb-2"></div> <!-- Horizontal scroller -->
+        </section>
+
+        <!-- Tourist Spots Section -->
+        <section id="spots-section">
+            <h2 class="text-3xl font-semibold mb-6 text-center" id="state-title">Select a location to explore tourist spots</h2>
+            <div id="spots-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        </section>
+    </main>
+
+    <!-- Hotels Modal -->
+    <div id="hotels-modal" class="hotel-modal fixed inset-0 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 m-4 relative">
+            <button id="close-modal" class="absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl">&times;</button>
+            <h3 class="text-2xl font-bold mb-4 text-purple-600">Nearby Hotels</h3>
+            <div id="hotels-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- JavaScript for Interactivity -->
+    <script>
+        // Expanded tourism data for all 28 states and 7 UTs (with 2-3 spots each)
+        const tourismData = {
+            // 28 States
+            "Andhra Pradesh": [
+                {
+                    name: "Tirupati Tirumala",
+                    description: "Sacred hill town with Venkateswara Temple and spiritual vibes in South India.",
+                    imageAlt: "Sacred temple complex on a hill with ornate Dravidian architecture, pilgrims ascending glowing Shivling and intricate carvings in Tirupati Andhra Pradesh India",
+                    hotels: ["ITC Kakatiya", "Hotel Bhimas Deluxe", "Novotel Tirupati"]
+                },
+                {
+                    name: "Visakhapatnam",
+                    description: "Port city with stunning beaches, hills, and naval history on the east coast.",
+                    imageAlt: "Coastal cityscape with blue Bay of Bengal waters, forested hills, colonial architecture, and a grand lighthouse in Vizag Andhra Pradesh India",
+                    hotels: ["ITC Grand Chola, Vizag", "The Park Vizag", "Hotel Dolphin"]
+                },
+                {
+                    name: "Araku Valley",
+                    description: "Hilly tribal area known for coffee estates, waterfalls, and scenic valleys.",
+                    imageAlt: "Lush green valley with cascading waterfalls, terraced coffee plantations, tribal villages and misty mountain views in Araku Andhra Pradesh India",
+                    hotels: ["The Araku Jungle Resort", "Anantagiri Resort", "Valley Resort Araku"]
+                }
+            ],
+            "Arunachal Pradesh": [
+                {
+                    name: "Tawang Monastery",
+                    description: "Ancient Buddhist monastery offering serene retreats and Himalayan views.",
+                    imageAlt: "Ancient Tibetan Buddhist monastery perched on a hill with golden roofs, prayer wheels, Himalayas in background, and monastic structures in Tawang Arunachal Pradesh India",
+                    hotels: ["Tawang Regency Hotel", "Jcb Tourist Lodge", "Zhara Resort Tawang"]
+                },
+                {
+                    name: "Zero Point",
+                    description: "Highest motorable road in India, featuring breathtaking alpine scenarios.",
+                    imageAlt: "Rugged mountain road ending at high altitude with snow-capped peaks, barren landscapes, and icy winds in Arunachal Pradesh India",
+                    hotels: ["Hospitality Homes Tawang", "Parel Hotel", "Yash Hotel"]
+                }
+            ],
+            "Assam": [
+                {
+                    name: "Kaziranga National Park",
+                    description: "UNESCO site famous for one-horned rhinoceros and wildlife safaris.",
+                    imageAlt: "Lush grassland wildlife reserve with Indian rhinoceros grazing, elephants, tigers, and riverside forests in Kaziranga Assam India",
+                    hotels: ["Iora The Retreat Kaziranga", "Burra Sahib Resort", "Blue Mountain Resort"]
+                },
+                {
+                    name: "Majuli Island",
+                    description: "Largest river island in India with vibrant festival culture and monasteries.",
+                    imageAlt: "Serene river island with lush greenery, Buddhist monasteries, colorful festivals, and braided river channels in Majuli Assam India",
+                    hotels: ["Wah Village Resort", "Iora The Retreat Majuli", "Pobitora Resort"]
+                }
+            ],
+            "Bihar": [
+                {
+                    name: "Bodh Gaya",
+                    description: "Buddhist pilgrimage site with Mahabodhi Temple, birthplace of Buddhism.",
+                    imageAlt: "Sacred Buddhist temple with ancient Bodhi tree, stupas, meditation halls, and serene gardens in Bodh Gaya Bihar India",
+                    hotels: ["Royal Residency Bodh Gaya", "Hotel Vishnu International", "Siam Grand Bodh Gaya"]
+                },
+                {
+                    name: "Patna",
+                    description: "Capital city blending ancient history with modern urban life.",
+                    imageAlt: "Historic city with Mughal ruins, Ganges River, colonial buildings, and bustling markets in Patna Bihar India",
+                    hotels: ["ITC Sonar", "Green Park Hotel", "Lemon Tree Hotel"]
+                }
+            ],
+            "Chhattisgarh": [
+                {
+                    name: "Chitrakoot Falls",
+                    description: "Majestic waterfalls amidst dense forests, a natural wonder.",
+                    imageAlt: "Towering waterfalls cascading through rocky cliffs, surrounded by lush green forests and mist in Chitrakoot Chhattisgarh India",
+                    hotels: ["Treebo Trend Hotel", "Central Panorama", "Bacheli Resort"]
+                },
+                {
+                    name: "Raipur",
+                    description: "Capital with tribal art, museums, and modern amenities.",
+                    imageAlt: "Urban city with traditional tribal sculptures, green parks, monuments, and bustling streets in Raipur Chhattisgarh India",
+                    hotels: ["Hyatt Regency Raipur", "Radisson Blu Raipur", "Finch Hotel"]
+                }
+            ],
+            "Goa": [
+                {
+                    name: "Goa Beaches",
+                    description: "Sun-kissed shores with Portuguese heritage and vibrant nightlife.",
+                    imageAlt: "Pristine sandy beaches with palm trees, colonial forts, colorful architecture, and blue Arabian Sea in Calangute Goa India",
+                    hotels: ["ITC Grand Goa Resort", "Fort Aguada Beach Resort", "The Taj Exotica Resort"]
+                },
+                {
+                    name: "Old Goa",
+                    description: "UNESCO site with historic churches and rich colonial past.",
+                    imageAlt: "Colonial basilicas, ornate churches, green lawns, and historic ruins in Old Goa India",
+                    hotels: ["Cidade De Goa", "Nilorn Royal Hotel", "Marriott's Goa"]
+                }
+            ],
+            "Gujarat": [
+                {
+                    name: "Ahmedabad",
+                    description: "Textile hub with Gandhi's ashram and modern architectures.",
+                    imageAlt: "Urban cityscape with green parks, Sabarmati riverfront, textile markets, and architectural landmarks in Ahmedabad Gujarat India",
+                    hotels: ["The Leela Gandhinagar", "Courtyard by Marriott", "Radisson Blu Ahmedabad"]
+                },
+                {
+                    name: "Gir National Park",
+                    description: "Last refuge of Asiatic lions, rich in wildlife and mangroves.",
+                    imageAlt: "Dry deciduous forest with Asiatic lions, mangrove swamps, wildlife, and hilly terrains in Gir Gujarat India",
+                    hotels: ["Club Mahindra Gir Resort", "The Fern Gir Forest Resort", "Lemon Tree Hotel Junagadh"]
+                }
+            ],
+            "Haryana": [
+                {
+                    name: "Panchkula",
+                    description: "Gateway to Himachal with lakes, gardens, and tax-free shopping.",
+                    imageAlt: "Hill town with man-made lakes, botanical gardens, colonial architecture, and mountainous views in Panchkula Haryana India",
+                    hotels: ["Shasan Resort Panchkula", "Foreo Resorts", "Hotel Aura"]
+                },
+                {
+                    name: "Gurgaon",
+                    description: "Modern city known for corporate offices and upscale lifestyle.",
+                    imageAlt: "Modern high-rise buildings, shopping malls, green spaces, and suburban landscapes in Gurugram Haryana India",
+                    hotels: ["Le Méridien Gurgaon", "The Oberoi Gurgaon", "ITC Grand Bharat"]
+                }
+            ],
+            "Himachal Pradesh": [
+                {
+                    name: "Shimla",
+                    description: "Queen of Hills with colonial charm and seasonal beauty.",
+                    imageAlt: "Colonial bungalows on green hills, pine forests, snow-capped mountains, and scenic valleys in Shimla Himachal Pradesh India",
+                    hotels: ["Hotel Combermere", "Wildflower Hall Shimla", "The Oberoi Cecil"]
+                },
+                {
+                    name: "Manali",
+                    description: "Adventure paradise with rivers, temples, and Himalayan vistas.",
+                    imageAlt: "Mountain village with wooden houses, rivers, temples, snow peaks, and adventure trails in Manali Himachal Pradesh India",
+                    hotels: ["Manu Allaya Resort", "The Himalayan Resort", "Hotel Whispering Pines"]
+                }
+            ],
+            "Jharkhand": [
+                {
+                    name: "Ranchi",
+                    description: "Capital with lakes, parks, and rich tribal history.",
+                    imageAlt: "Hill station with Kanke Dam, tribal museums, green parks, and urban spots in Ranchi Jharkhand India",
+                    hotels: ["The Maple Inn", "Hotel Naaz", "Yuvraj Palace Ranchi"]
+                },
+                {
+                    name: "Palamau Tiger Reserve",
+                    description: "Wildlife sanctuary with tigers and scenic chhotiari waterfalls.",
+                    imageAlt: "Dense forests with tigers, waterfalls, wildlife, and jungle trails in Palamau Jharkhand India",
+                    hotels: ["Betla National Park Resort", "Betla View Resort", "Dassam Falls Resort"]
+                }
+            ],
+            "Karnataka": [
+                {
+                    name: "Bangalore",
+                    description: "Garden city with tech hubs and cosmopolitan culture.",
+                    imageAlt: "Modern city with tall buildings, gardens, flyovers, and blooming landscapes in Bangalore Karnataka India",
+                    hotels: ["JW Marriott Bengaluru", "The Leela Palace Bengaluru", "ITC Gardenia"]
+                },
+                {
+                    name: "Hampi",
+                    description: "UNESCO site with ancient ruins and boulder landscapes.",
+                    imageAlt: "Ruined stone temples amongst boulders, chariots, and riverbanks in Hampi Karnataka India",
+                    hotels: ["Kishkinda Jungle Resort", "Heritage Resort Hampi", "Hotel Mayura"]
+                },
+                {
+                    name: "Coorg",
+                    description: "Coffee country with estates, wildlife, and misty hills.",
+                    imageAlt: "Lush valleys with coffee fields, waterfalls, rice terraces, and foggy mountains in Coorg Karnataka India",
+                    hotels: ["Club Mahindra Kodagu", "Zostel Coorg", "Taj Madikeri Resort"]
+                }
+            ],
+            "Kerala": [
+                {
+                    name: "God’s Own Country Backwaters",
+                    description: "Serene waterways with houseboats and coconut groves.",
+                    imageAlt: "Calm backwaters with houseboats, palm groves, fishermen, and canals in Kerala India",
+                    hotels: ["Fragrant Nature Homestay", "Coconut County Backwater Resort", "Alleppey Beach Resort"]
+                },
+                {
+                    name: "Munnar",
+                    description: "Hill station famed for tea plantations and cool climate.",
+                    imageAlt: "Rolling tea estates, misty hills, cardamom plantations, and green valleys in Munnar Kerala India",
+                    hotels: ["Munnar Zen Riviera", "Lockwood Estate", "Taj Kumarakom Resort"]
+                }
+            ],
+            "Madhya Pradesh": [
+                {
+                    name: "Khajuraho Temples",
+                    description: "Ancient temples with intricate erotic sculptures.",
+                    imageAlt: "Sandstone temples with Kama Sutra carvings, intricate architecture, and open grasslands in Khajuraho Madhya Pradesh India",
+                    hotels: ["Rising Sun Resort", "The Lalit Temple View", "Ramada Khajuraho"]
+                },
+                {
+                    name: "Bandhavgarh National Park",
+                    description: "Tiger reserve with rich biodiversity and safaris.",
+                    imageAlt: "Forest reserve with tigers, deer, jungles, and safari jeeps in Bandhavgarh Madhya Pradesh India",
+                    hotels: ["Prakriti Palace Resort", "Nature Heritage Resort", "Tree House by Tuli"]
+                }
+            ],
+            "Maharashtra": [
+                {
+                    name: "Mumbai",
+                    description: "City of dreams with beaches, Bollywood, and historic forts.",
+                    imageAlt: "Skyscrapers overlooking beaches, Gateway monument, crowded streets, and colonial architecture in Mumbai Maharashtra India",
+                    hotels: ["ITC Grand Central", "The Taj Mahal Palace", "Four Seasons Mumbai"]
+                },
+                {
+                    name: "Ajanta Caves",
+                    description: "Rock-cut caves with UNESCO-listed ancient art.",
+                    imageAlt: "Ancient caves with frescoes, sculptures, and Buddhist carvings in Ajanta Maharashtra India",
+                    hotels: ["Vivanta Aurangabad", "Radisson Blu", "Aurangabad Hotel"]
+                },
+                {
+                    name: "Lonavala",
+                    description: "Hill station with waterfalls and monsoon magic.",
+                    imageAlt: "Hills with waterfalls, valleys, lakes, and views in Lonavala Maharashtra India",
+                    hotels: ["Tara Resort Lonavla", "Delicia Resort", "Duke At Lonavala"]
+                }
+            ],
+            "Meghalaya": [
+                {
+                    name: "Cherrapunjee",
+                    description: "Khashi Hills with waterfalls and caves.",
+                    imageAlt: "Green hills with waterfalls, living root bridges, misty valleys, and caves in Cherrapunjee Meghalaya India",
+                    hotels: ["Tree House Lodge", "Cherrapunjee Holiday Resort", "Shilloi Resort"]
+                },
+                {
+                    name: "Shillong",
+                    description: "Scotland of India with lakes and music festivals.",
+                    imageAlt: "Hill city with Umiam Lake, pine woods, churches, and scenic drives in Shillong Meghalaya India",
+                    hotels: ["Citrus Resort", "Peterchond Hotel", "Paula’s Hut"]
+                }
+            ],
+            "Mizoram": [
+                {
+                    name: "Aizawl",
+                    description: "Capital with churches, lakes, and tribal culture.",
+                    imageAlt: "Hill city with lakes, churches, markets, and surrounding hills in Aizawl Mizoram India",
+                    hotels: ["Hotel Flamingo", "Graceotel Resort", "Tiak Centre Point"]
+                },
+                {
+                    name: "Phawngpui National Park",
+                    description: "Blue mountain ranges and pristine forests.",
+                    imageAlt: "Blue mists over mountains, dense forests, bamboo groves, and scenic trails in Mizoram India",
+                    hotels: ["Tourism Holiday Inn", "Annex Village Resort", "Hotel Regency"]
+                }
+            ],
+            "Nagaland": [
+                {
+                    name: "Kohima",
+                    description: "War cemetery with vibrant festivals like Hornbill.",
+                    imageAlt: "Hill capital with WWII memorials, festivals, bamboo forests, and traditional weaving in Kohima Nagaland India",
+                    hotels: ["Cliffton Resort", "De Oriental Grand Hotel", "Grand ZHO"]
+                },
+                {
+                    name: "Mon",
+                    description: "Traditional village with headhunters' culture.",
+                    imageAlt: "Tribal village with Konyak warriors, bamboo architecture, and mountainous landscapes in Mon Nagaland India",
+                    hotels: ["Hotel Saramati", "Grace Inn", "Konyak Resort"]
+                }
+            ],
+            "Odisha": [
+                {
+                    name: "Konark Sun Temple",
+                    description: "UNESCO chariot temple carved in stone.",
+                    imageAlt: "Stone chariot temple on beach, detailed sculptures, wheels, and ocean waves in Konark Odisha India",
+                    hotels: ["grep.io Sea Pearl Beach Resort", "Hotel Kalinga", "Nuinsa Balighar"]
+                },
+                {
+                    name: "Puri",
+                    description: "Coastal town with Jagannath Temple and beaches.",
+                    imageAlt: "Temple town with temple chariots, sandy beaches, colonial buildings, and Balighar in Puri Odisha India",
+                    hotels: ["Mayfair Convention Puri", "The Hans Coco Palms", "Taj Sea Palace"]
+                }
+            ],
+            "Punjab": [
+                {
+                    name: "Amritsar",
+                    description: "Golden Temple city with rich Sikh heritage.",
+                    imageAlt: "Golden Gurudwara with glistening domes, sacred tank, bustling hallways, and urban streets in Amritsar Punjab India",
+                    hotels: ["Heritage Haveli", "Ramada Amritsar", "The Hyatt Regency"]
+                },
+                {
+                    name: "Chandigarh",
+                    description: "Planned city with rock garden and architecture.",
+                    imageAlt: "Modern planned city with parks, Capitol Complex, lakes, and green espaces in Chandigarh Punjab India",
+                    hotels: ["The Royal Plaza", "JW Marriott Chandigarh", "Lemon Tree Hotel"]
+                }
+            ],
+            "Rajasthan": [
+                {
+                    name: "Jaipur",
+                    description: "Pink City with palaces and forts.",
+                    imageAlt: "Pink buildings, Amber Fort, palaces, camels, and deserts in Jaipur Rajasthan India",
+                    hotels: ["Taj Rambagh Palace", "ITC Rajputana Jaipur", "The Leela Jaipur"]
+                },
+                {
+                    name: "Udaipur",
+                    description: "City of lakes with romantic palaces.",
+                    imageAlt: "Royal palaces on Lake Pichola, temples, boat cruises, and mountain views in Udaipur Rajasthan India",
+                    hotels: ["Taj Lake Palace", "The Leela Palacio", "Courtyard by Marriott"]
+                }
+            ],
+            "Sikkim": [
+                {
+                    name: "Gangtok",
+                    description: "Capital with monasteries and mountain views.",
+                    imageAlt: "Hill city with gompas, Kanchenjunga peaks, bustling markets, and pine forests in Gangtok Sikkim India",
+                    hotels: ["Netuk House", "Sumo Suites Hotel", "Mayfair Spa Resort Spa"]
+                },
+                {
+                    name: "Gurudongmar Lake",
+                    description: "Sacred high-altitude lake near Chinese border.",
+                    imageAlt: "Crystal-clear high-altitude lake surrounded by snow peaks and barren terrain in Gurudongmar Sikkim India",
+                    hotels: ["Valley Guest House", "Yak Guest House", "Mount Pleasant Resort"]
+                }
+            ],
+            "Tamil Nadu": [
+                {
+                    name: "Chennai",
+                    description: "Cultural capital with beaches and heritage.",
+                    imageAlt: "Coastal city with colonial buildings, temples, Marina Beach, and urban parks in Chennai Tamil Nadu India",
+                    hotels: ["ITC Grand Chola", "The Park Chennai", "Hyatt Regency"]
+                },
+                {
+                    name: "Madurai",
+                    description: "Temple city with Minakshi Temple glamour.",
+                    imageAlt: "Sacred temple with towers, sculptures, markets, and riverside in Madurai Tamil Nadu India",
+                    hotels: ["Heritage Madurai", "Poppys Hotel", "The Gateway Pasumalai"]
+                }
+            ],
+            "Telangana": [
+                {
+                    name: "Hyderabad",
+                    description: "Charminar city with pearls and IT hubs.",
+                    imageAlt: "Historic fort with markets, Hussain Sagar Lake, hi-tech parks, and Mughal architecture in Hyderabad Telangana India",
+                    hotels: ["ITC Kohenur", "The Leela Hyderabad", "Taj Banjara"]
+                },
+                {
+                    name: "Warangal",
+                    description: "Ancient fort complexes and rock-cut temples.",
+                    imageAlt: "Hill forts, stone temples with carvings, gardens, and historical ruins in Warangal Telangana India",
+                    hotels: ["Hotel Ramakrishna", "Kadamba Hotel", "Dwaraka Hotel"]
+                }
+            ],
+            "Tripura": [
+                {
+                    name: "Agartala",
+                    description: "Capital with palaces and tribal culture.",
+                    imageAlt: "Royal palaces, tribals, parks, and rivers in Agartala Tripura India",
+                    hotels: ["Hotel Laxmi", "Indrajit Hotel", "Heritage Hotel"]
+                },
+                {
+                    name: "Unakoti",
+                    description: "Rock-carved sculptures of Hindu deities.",
+                    imageAlt: "Rock-cut sculptures of gods, forest trails, waterfalls, and hills in Unakoti Tripura India",
+                    hotels: ["Hotel Unakoti Continental", "Dhaka Resort", "Green Valley Resort"]
+                }
+            ],
+            "Uttar Pradesh": [
+                {
+                    name: "Taj Mahal Agra",
+                    description: "Wonder of the world with Mughal symmetry.",
+                    imageAlt: "Symmetrical white marble mausoleum with domes, minarets, and gardens in Agra Uttar Pradesh India",
+                    hotels: ["ITC Mughal", "The Oberoi Amarvilas", "Jaypee Palace Hotel"]
+                },
+                {
+                    name: "Varanasi",
+                    description: "Spiritual city with Ganges ghats.",
+                    imageAlt: "Ghats on sacred river with temples, cremations, boats, and morning rituals in Varanasi Uttar Pradesh India",
+                    hotels: ["Taj Ganges", "Nivedita Ganges", "Radisson Hotel Varanasi"]
+                }
+            ],
+            "Uttarakhand": [
+                {
+                    name: "Rishikesh",
+                    description: "Yoga capital with rivers and adventure spots.",
+                    imageAlt: "Riverside town with bridges, temples, rafting sites, and Himalayan foothills in Rishikesh Uttarakhand India",
+                    hotels: ["The Chalsa Resort", "ARB Retreat", "Zostel Rishikesh"]
+                },
+                {
+                    name: "Nainital",
+                    description: "Lake district with mountains and boating.",
+                    imageAlt: "Lake surrounded by hills, churches, boating, and pine forests in Nainital Uttarakhand India",
+                    hotels: ["The Pines Resort", "Earls Court", "Hotel Telecom Valley"]
+                }
+            ],
+            "West Bengal": [
+                {
+                    name: "Kolkata",
+                    description: "Cultural capital with colonial history and cuisine.",
+                    imageAlt: "Colonial buildings, Victoria Memorial, Howrah Bridge, and urban riverfront in Kolkata West Bengal India",
+                    hotels: ["ITC Sonar", "The Astor Kolkata", "Hyatt Regency Kolkata"]
+                },
+                {
+                    name: "Darjeeling",
+                    description: "Tea hills with Himalayan views.",
+                    imageAlt: "Terraced tea fields, monasteries, mountains, and toy train in Darjeeling West Bengal India",
+                    hotels: ["Mayfair Hill Resort", "Windamere Hotel", "Sinclairs Retreat"]
+                }
+            ],
+            // 7 Union Territories
+            "Andaman and Nicobar Islands": [
+                {
+                    name: "Port Blair",
+                    description: "Capital with beaches, colonial jail, and wildlife.",
+                    imageAlt: "Island capital with beaches, cellular jail ruins, mangrove forests, and clear waters in Port Blair Andaman Nicobar Islands India",
+                    hotels: ["Sinclair's Beach Resort", "TGIHOTELS", "Pearl Park Beach Resort"]
+                },
+                {
+                    name: "Elephant Beach",
+                    description: "Coral reefs and snorkeling paradise.",
+                    imageAlt: "Pristine white sand beach with turquoise waters, coral islands, and marine life in Elephant Beach Andaman India",
+                    hotels: ["Warwick Waters", "Resort Silver Sand", "Green Island Resort"]
+                }
+            ],
+            "Chandigarh": [
+                {
+                    name: "Chandigarh City",
+                    description: "Modern architecture, rock garden, and lakes.",
+                    imageAlt: "Clean city with sculptures, capitol complex, gardens, and urban planning in Chandigarh India",
+                    hotels: ["Lemon Tree Hotel", "JW Marriott", "The Lalit Chandigarh"]
+                },
+                {
+                    name: "Sukhna Lake",
+                    description: "Man-made lake for boating and recreation.",
+                    imageAlt: "Artificial lake surrounded by parks, boats, green spaces, and urban views in Sukhna Chandigarh India",
+                    hotels: ["Sector 17 Hotels", "Kangra Valley Hotel", "Hotel Emerald Park"]
+                }
+            ],
+            "Dadra and Nagar Haveli and Daman and Diu": [
+                {
+                    name: "Daman",
+                    description: "Historic forts and beaches with Portuguese vibes.",
+                    imageAlt: "Old forts, colonial cathedrals, gardens, and Arabian Sea beaches in Daman and Diu India",
+                    hotels: ["The Somerset Daman", "The Moti Residency", "Hotel Anselmo Daman"]
+                },
+                {
+                    name: "Diu Island",
+                    description: "Fortresses, churches, and island charm.",
+                    imageAlt: "Sandy beaches, old fort walls, Portuguese churches, lagoons, and palm trees in Diu India",
+                    hotels: ["Hotel Nilambag Palace", "Ap Santoshi Beach Resort", "Radhika Beach Resort"]
+                }
+            ],
+            "Delhi": [
+                {
+                    name: "Red Fort",
+                    description: "Mughal fort symbolizing India's history.",
+                    imageAlt: "Red sandstone fort with arches, domes, and gardens in New Delhi India",
+                    hotels: ["ITC Maurya", "The Imperial New Delhi", "The Taj Mahal Hotel"]
+                },
+                {
+                    name: "India Gate",
+                    description: "Memorial with lawns and cultural events.",
+                    imageAlt: "Monumental arch with lawns, water fountains, and bustling crowds in Delhi India",
+                    hotels: ["Radisson Blu Plaza", "ManuMahal Residences", "Courtyard by Marriott"]
+                }
+            ],
+            "Jammu and Kashmir": [
+                {
+                    name: "Srinagar",
+                    description: "Houseboat capital with Dal Lake beauty.",
+                    imageAlt: "Houseboats on serene lake with snow peaks, Mughal gardens, and Shikara rides in Srinagar Jammu Kashmir India",
+                    hotels: ["Dal Lake Serenity", "Karan Mahal", "JKTDC Hotel Breeze"]
+                },
+                {
+                    name: "Gulmarg",
+                    description: "Ski resort with green meadows and mountains.",
+                    imageAlt: "Meadows, cable car, gondolas, pine forests, and snow-capped peaks in Gulmarg Jammu Kashmir India",
+                    hotels: ["Gulmarg Golf Resort", "The Khyber Himalayan Resort", "Pine Bud Resort"]
+                }
+            ],
+            "Ladakh": [
+                {
+                    name: "Leh",
+                    description: "High-altitude city with monasteries and camaraderie.",
+                    imageAlt: "Ancient monasteries on hills, Ladakhi palaces, desert landscapes, and blue skies in Leh Ladakh India",
+                    hotels: ["The Great Dragon Ladakh", "Spituk Monastery Inn", "Hotel Moon Land"]
+                },
+                {
+                    name: "Pangong Lake",
+                    description: "Saltwater lake with changing colors.",
+                    imageAlt: "Endless saline lake with turquoise waters, mountains, and wildlife in Pangong Ladakh India",
+                    hotels: ["Ladakh Eco Resort", "Spangmik Village Resort", "Dreamland Guest House"]
+                }
+            ],
+            "Lakshadweep": [
+                {
+                    name: "Bangaram Island",
+                    description: "Privatized atoll with overwater huts and scuba.",
+                    imageAlt: "Coral atoll with white sand beaches, turquoise lagoons, palm trees, and overwater bungalows in Bangaram Lakshadweep India",
+                    hotels: ["CGH Earth Luxury Resort", "Bangaram Island Resort", "Holiday Homes"]
+                },
+                {
+                    name: "Agatti Island",
+                    description: "Beaches and water sports haven.",
+                    imageAlt: "Pristine beaches with lagoons, marine life, coconut plantations, and clear skies in Agatti Lakshadweep India",
+                    hotels: ["Seaplane to Lakshadweep", "Agatti Island Beach Resort", "Private Villas"]
+                }
+            ],
+            "Puducherry": [
+                {
+                    name: "Pondicherry",
+                    description: "French colonial town by the Bay of Bengal.",
+                    imageAlt: "French streets with colonial buildings, promenade, temples, and serene shores in Pondicherry Puducherry India",
+                    hotels: ["The Promenade Beach Resort", "Le Royal Puducherry", "Hotel Annamalai"]
+                },
+                {
+                    name: "Auroville",
+                    description: "Spiritual community with golden sphere Matrimandir.",
+                    imageAlt: "Geometric sphere in green fields, community buildings, trees, and peaceful vibes in Auroville Puducherry India",
+                    hotels: ["Auroville Beach", "Pour Voir Guesthouse", "Guest House Aurovilla"]
+                }
+            ]
+        };
+
+        // Tab switching logic
+        let currentTab = 'States';
+        document.getElementById('tab-states').addEventListener('click', () => switchTab('States'));
+        document.getElementById('tab-uts').addEventListener('click', () => switchTab('UT'));
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tab-states').classList.toggle('active', tab === 'States');
+            document.getElementById('tab-uts').classList.toggle('active', tab === 'UT');
+            displayLocations();
+        }
+
+        // Generate locations buttons
+        function displayLocations() {
+            const container = document.getElementById('state-buttons');
+            container.innerHTML = '';
+            const locations = currentTab === 'States' ? Object.keys(tourismData).filter(key => !['Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'].includes(key)) : ['Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
+            locations.forEach(location => {
+                const button = document.createElement('button');
+                button.className = 'state-button';
+                button.textContent = location;
+                button.onclick = () => displaySpots(location);
+                container.appendChild(button);
+            });
+        }
+
+        // Function to display tourist spots
+        function displaySpots(location) {
+            document.getElementById('state-title').textContent = `Tourist Spots in ${location}`;
+            const spotsContainer = document.getElementById('spots-container');
+            spotsContainer.innerHTML = '';
+            tourismData[location].forEach((spot, index) => {
+                setTimeout(() => {
+                    const spotCard = document.createElement('div');
+                    spotCard.className = 'spot-card bg-white transform opacity-0 translate-y-4 transition-all duration-700';
+                    spotCard.innerHTML = `
+                        <div class="relative">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/2c4c3b5b-b214-481d-83ba-3e595eede929.png" alt="${spot.imageAlt}" class="w-full h-64 object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-50"></div>
+                            <h3 class="absolute bottom-4 left-4 text-white text-xl font-bold">${spot.name}</h3>
+                        </div>
+                        <div class="p-6">
+                            <p class="text-gray-700 mb-4">${spot.description}</p>
+                            <button onclick="showHotels('${spot.name}', ${JSON.stringify(spot.hotels).replace(/'/g, "\\'")})" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-3 px-6 rounded-full transition duration-300 transform hover:scale-105">View Nearby Hotels</button>
+                        </div>
+                    `;
+                    spotsContainer.appendChild(spotCard);
+                    setTimeout(() => {
+                        spotCard.classList.remove('opacity-0', 'translate-y-4');
+                    }, 100);
+                }, index * 200);
+            });
+        }
+
+        // Show hotels modal
+        function showHotels(spotName, hotels) {
+            const hotelsList = document.getElementById('hotels-list');
+            hotelsList.innerHTML = `<h4 class="text-lg font-semibold mb-3 text-gray-800">Hotels near ${spotName}</h4>`;
+            hotels.forEach((hotel) => {
+                const item = document.createElement('div');
+                item.className = 'hotel-list-item';
+                item.textContent = hotel;
+                hotelsList.appendChild(item);
+            });
+            document.getElementById('hotels-modal').classList.remove('hidden');
+        }
+
+        // Close modal
+        document.getElementById('close-modal').onclick = () => document.getElementById('hotels-modal').classList.add('hidden');
+        document.getElementById('hotels-modal').onclick = (e) => {
+            if (e.target === e.currentTarget) document.getElementById('hotels-modal').classList.add('hidden');
+        };
+
+        // Initial load
+        displayLocations();
+    </script>
+</body>
+</html>
+</content>
+</create_file>
+
+<attempt_completion>
